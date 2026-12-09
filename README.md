@@ -31,7 +31,7 @@ box has been running as its recovery since 2 December 2026.
 ## Using it
 
 - **Start TWRP:** unplug the box, hold the **reset button**, plug it back in and keep holding until TWRP appears.
-- **Control:** `adb` over USB. The Jio IR remote keymaps are included.
+- **Control:** the Jio remote does **not** work in TWRP. Use a USB mouse or keyboard on the box, or `adb` over USB.
 - **Backups:** boot, recovery, dtbo, vbmeta, logo, super, param, tee, odm_ext, oem and factory can all be backed up.
   Back up before you flash anything.
 
@@ -45,6 +45,7 @@ Used for every Franklin OS install on our box:
 | | |
 |---|---|
 | Display | HDMI output |
+| Input | USB mouse or keyboard (the Jio remote does not work) |
 | ADB | over USB (`adb shell`, `adb push`, and the `twrp` command) |
 | Data | Format Data, mounting `/data`, `/cache` and `/metadata` |
 | Installing | ZIPs (`twrp install`), writing `super` |
