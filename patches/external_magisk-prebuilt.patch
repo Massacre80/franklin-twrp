@@ -1,0 +1,12 @@
+diff --git a/resetprop/Android.bp b/resetprop/Android.bp
+index fdb461b..687c5d5 100644
+--- a/resetprop/Android.bp
++++ b/resetprop/Android.bp
+@@ -26,7 +26,6 @@ cc_binary {
+ 
+ cc_library {
+     name: "libresetprop",
+-    compile_multilib: "first",
+     recovery_available: true,
+ 
+     static_libs: [

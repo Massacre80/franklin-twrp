@@ -1,0 +1,111 @@
+# franklin TWRP device init. Imported by TWRP's init.rc as
+# /init.recovery.${ro.hardware}.rc (U-Boot passes androidboot.hardware=amlogic).
+# Based on the stock recovery's init.recovery.amlogic.rc, trimmed to what TWRP
+# needs. TWRP's own init.rc already has the configfs adb/sideload/fastboot
+# triggers; this file switches configfs on and adds the Amlogic parts.
+
+on init
+    # TWRP's init.rc sets sys.usb.configfs 0 in early-init. Imported files run
+    # their actions for the same trigger after the importer, so "on init" here
+    # wins.
+    setprop sys.usb.configfs 1
+    # UDC name = stock vendor.usb.controller (DT dwc2_a@ff400000, port-type 2)
+    setprop sys.usb.controller ff400000.dwc2_a
+
+on fs && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/bcdDevice 0x0223
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+    mkdir /config/usb_gadget/g1/functions/mtp.gs0
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+    symlink /config/usb_gadget/g1/configs/b.1 /config/usb_gadget/g1/os_desc/b.1
+
+# MTP (TWRP sets sys.usb.config=mtp,adb when MTP is enabled)
+on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    start adbd
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idProduct 0x4e12
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
+    symlink /config/usb_gadget/g1/functions/mtp.gs0 /config/usb_gadget/g1/configs/b.1/f1
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ${sys.usb.config}
+
+on property:sys.usb.config=mtp && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idProduct 0x4e41
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
+    symlink /config/usb_gadget/g1/functions/mtp.gs0 /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state ${sys.usb.config}
+
+# TWRP's "none" trigger removes only f1
+on property:sys.usb.config=none && property:sys.usb.configfs=1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+on boot
+    # Same commands as the stock recovery's on-boot section:
+    # display init (HDMI mode/OSD scaling) and IR remote keymap reload.
+    # The DT already carries the IR keymaps (custom_maps map_0..2), so if
+    # remotecfg fails the remote still produces keys. Both are 32-bit stock
+    # binaries needing only libc/libc++/libm/libdl.
+    start systemcontrol
+    start franklin_display
+    start remotecfg1
+    start remotecfg2
+    start remotecfg3
+
+# Bring-up diagnostics (logging only, no effect on display/USB): snapshots of
+# TWRP's log + display state written to /cache/recovery/twrp_diag/<tag>/,
+# readable from Android after a power-cycle.
+on boot
+    start franklin_partcheck
+    start franklin_diag_t20
+    start franklin_diag_t60
+
+service franklin_partcheck /system/bin/sh -c "sleep 10; /system/bin/sh /system/bin/franklin_partcheck.sh"
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service franklin_diag_t20 /system/bin/sh -c "sleep 20; /system/bin/sh /system/bin/franklin_diag.sh t20"
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service franklin_diag_t60 /system/bin/sh -c "sleep 60; /system/bin/sh /system/bin/franklin_diag.sh t60"
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+# systemcontrol picks 480p60hz in recovery; this sets the TV's EDID-preferred
+# mode and scales the 1920x1080 OSD to it (see franklin_display.sh).
+service franklin_display /system/bin/sh /system/bin/franklin_display.sh
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service systemcontrol /system/bin/systemcontrol_static /system/etc/mesondisplay.cfg
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service remotecfg1 /system/bin/remotecfg -c /system/etc/remote.cfg -t /system/etc/remote.tab1 -d
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service remotecfg2 /system/bin/remotecfg -c /system/etc/remote.cfg -t /system/etc/remote.tab2 -d
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0
+
+service remotecfg3 /system/bin/remotecfg -c /system/etc/remote.cfg -t /system/etc/remote.tab3 -d
+    disabled
+    oneshot
+    seclabel u:r:recovery:s0

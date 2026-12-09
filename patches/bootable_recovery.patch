@@ -1,0 +1,52 @@
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 99ebd28..94a59cf 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -778,7 +778,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+   if (!drm_surfaces[0] || !drm_surfaces[1]) {
+     drm_destroy_surface(drm_surfaces[0]);
+     drm_destroy_surface(drm_surfaces[1]);
+-    drmModeFreeResources(res);
++    /* res already freed above - do NOT double-free (was SIGABRT crash-loop) */
+     close(drm_fd);
+     return nullptr;
+   }
+@@ -788,7 +788,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+     printf("failed to alloc draw_buf\n");
+     drm_destroy_surface(drm_surfaces[0]);
+     drm_destroy_surface(drm_surfaces[1]);
+-    drmModeFreeResources(res);
++    /* res already freed above - do NOT double-free (was SIGABRT crash-loop) */
+     close(drm_fd);
+     return nullptr;
+   }
+@@ -800,7 +800,7 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+     free(draw_buf);
+     drm_destroy_surface(drm_surfaces[0]);
+     drm_destroy_surface(drm_surfaces[1]);
+-    drmModeFreeResources(res);
++    /* res already freed above - do NOT double-free (was SIGABRT crash-loop) */
+     close(drm_fd);
+     return nullptr;
+   }
+diff --git a/twrp.cpp b/twrp.cpp
+index eedc581..855bb4b 100644
+--- a/twrp.cpp
++++ b/twrp.cpp
+@@ -24,6 +24,8 @@
+ #include <time.h>
+ #include <unistd.h>
+ #include <signal.h>
++#include <ucontext.h>
++#include <string.h>
+ #include <thread>
+ #include <chrono>
+ #include "recovery_utils/battery_utils.h"
+@@ -341,6 +343,7 @@ static void reboot() {
+ 		TWFunc::tw_reboot(rb_system);
+ }
+ 
++
+ int main(int argc, char **argv) {
+ 	// Recovery needs to install world-readable files, so clear umask
+ 	// set by init

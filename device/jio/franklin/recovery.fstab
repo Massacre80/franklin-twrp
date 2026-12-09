@@ -1,0 +1,30 @@
+# franklin recovery.fstab (fstab v2) - installed as /system/etc/recovery.fstab
+#
+# Physical partitions use the Amlogic /dev/block/<name> nodes. The kernel names
+# its eMMC partitions after the MPT table, and the stock recovery.fstab uses
+# exactly these paths. Logical partitions live in /dev/block/super.
+#
+# <src>                <mnt_point>   <type> <mnt_flags>                   <fs_mgr_flags>
+system                 /system       ext4   ro,barrier=1                  wait,logical,first_stage_mount
+vendor                 /vendor       ext4   ro,barrier=1                  wait,logical,first_stage_mount
+product                /product      ext4   ro,barrier=1                  wait,logical,first_stage_mount
+odm                    /odm          ext4   ro,barrier=1                  wait,logical,first_stage_mount
+
+/dev/block/metadata    /metadata     ext4   noatime,nosuid,nodev          wait,check,formattable,first_stage_mount
+/dev/block/data        /data         ext4   noatime,nosuid,nodev,nodelalloc,nomblk_io_submit,errors=panic wait,check,formattable,reservedsize=32M
+/dev/block/cache       /cache        ext4   noatime,nosuid,nodev,nodelalloc,nomblk_io_submit,errors=panic wait,check,formattable
+
+/dev/block/boot        /boot         emmc   defaults                      defaults
+/dev/block/recovery    /recovery     emmc   defaults                      defaults
+/dev/block/dtbo        /dtbo         emmc   defaults                      defaults
+/dev/block/vbmeta      /vbmeta       emmc   defaults                      defaults
+/dev/block/logo        /logo         emmc   defaults                      defaults
+/dev/block/misc        /misc         emmc   defaults                      defaults
+/dev/block/super       /super        emmc   defaults                      defaults
+
+# Device-unique partitions. Backup only, never wiped (see twrp.flags).
+/dev/block/param       /param        ext4   ro                            defaults
+/dev/block/tee         /tee          ext4   ro                            defaults
+/dev/block/odm_ext     /odm_ext      ext4   ro                            defaults
+/dev/block/oem         /oem          ext4   ro                            defaults
+/dev/block/factory     /factory      vfat   ro                            defaults
